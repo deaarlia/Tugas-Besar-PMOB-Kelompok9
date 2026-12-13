@@ -82,6 +82,10 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/follows', followRoutes);
 
 // ─── Health check ───────────────────────────────────────────────────
+app.get('/', (_req, res) => {
+  res.json({ success: true, message: 'UnandSpace API is running' });
+});
+
 app.get('/api/v1/health', (_req, res) => {
   res.json({ success: true, message: 'UnandSpace API is running' });
 });
