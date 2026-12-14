@@ -6,6 +6,16 @@ const { sendPushToUser } = require('../utils/fcm');
 
 const router = express.Router();
 
+// Ringkas teks judul/komentar agar aman dipotong & diparsing di kartu notifikasi.
+function formatNotifSnippet(text, maxLen = 80) {
+  const clean = String(text || '')
+    .replace(/\s+/g, ' ')
+    .replace(/"/g, "'")
+    .trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
 // Helper to create notifications
 async function createNotification(conn, { userId, type, title, message, actorId, targetType, targetId }) {
   if (userId === actorId) return; // Don't notify self
@@ -173,6 +183,9 @@ router.post('/', authenticate, async (req, res, next) => {
     const [actorUser] = await conn.query('SELECT full_name FROM users WHERE id = ?', [req.user.id]);
     const actorName = is_anonymous ? 'Mahasiswa Anonim' : actorUser[0]?.full_name || 'Seseorang';
 
+    const threadSnippet = formatNotifSnippet(thread.title, 40);
+    const commentSnippet = formatNotifSnippet(content, 80);
+
     let notificationPayload = null;
     if (parentComment) {
       // Notify parent comment author (reply)
@@ -180,7 +193,7 @@ router.post('/', authenticate, async (req, res, next) => {
         userId: parentComment.author_id,
         type: 'reply',
         title: 'Balasan Baru',
-        message: `${actorName} membalas komentar Anda di "${thread.title}"`,
+        message: `${actorName} membalas komentar Anda di ${threadSnippet}: "${commentSnippet}"`,
         actorId: req.user.id,
         targetType: 'thread',
         targetId: thread_id,
@@ -191,7 +204,7 @@ router.post('/', authenticate, async (req, res, next) => {
         userId: thread.author_id,
         type: 'comment',
         title: 'Komentar Baru',
-        message: `${actorName} mengomentari utas Anda: "${thread.title}"`,
+        message: `${actorName} mengomentari utas Anda (${threadSnippet}): "${commentSnippet}"`,
         actorId: req.user.id,
         targetType: 'thread',
         targetId: thread_id,
