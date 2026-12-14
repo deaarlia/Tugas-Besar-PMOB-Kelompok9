@@ -134,13 +134,13 @@ router.get('/mine', authenticate, async (req, res, next) => {
       `SELECT 
         r.id, r.target_type, r.target_id, r.reason, r.description,
         r.status, r.moderator_note, r.created_at, r.updated_at,
-        c.name as community_name,
+        COALESCE(c.name, 'Utas Umum') as community_name,
         CASE 
           WHEN r.target_type = 'thread' THEN (SELECT title FROM threads WHERE id = r.target_id)
           ELSE (SELECT content FROM comments WHERE id = r.target_id)
         END as target_excerpt
        FROM reports r
-       JOIN communities c ON r.community_id = c.id
+       LEFT JOIN communities c ON r.community_id = c.id
        WHERE r.reporter_id = ?
        ORDER BY r.created_at DESC
        LIMIT ? OFFSET ?`,
